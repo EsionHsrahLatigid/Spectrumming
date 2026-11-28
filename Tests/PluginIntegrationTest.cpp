@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -174,11 +175,14 @@ int main()
     juce::AudioBuffer<float> audio(2, 256);
     audio.clear();
     juce::MidiBuffer midi;
+    const std::array<juce::uint8, 256> sysExPayload {};
+    midi.addEvent(juce::MidiMessage::createSysExMessage(sysExPayload.data(),
+                                                       static_cast<int>(sysExPayload.size())), 32);
     midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 64);
     processor->processBlock(audio, midi);
     passed &= check(verifyFinite(audio), "image-derived audio should remain finite");
     passed &= check(audio.getMagnitude(0, 0, 64) == 0.0f,
-                    "sample-offset MIDI should preserve silence before note-on");
+                    "SysEx should leave silence intact before the sample-offset note-on");
     passed &= check(processor->activeVoiceCount() > 0,
                     "sample-offset note-on should activate a synth voice");
 

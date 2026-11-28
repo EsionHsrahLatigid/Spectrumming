@@ -42,6 +42,7 @@
         "SpectrummingIntegrationTests",
         "SpectrummingPluginLoadTest",
         "SpectrummingBridgeProtocolTests",
+        "SpectrummingSharedFrameFileTests",
         "SpectrummingBridge"
       ]
     }

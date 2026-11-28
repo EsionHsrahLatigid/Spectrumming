@@ -124,7 +124,10 @@ void SpectrummingAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     {
         const auto eventPosition = juce::jlimit(cursor, buffer.getNumSamples(), metadata.samplePosition);
         renderRange(buffer, cursor, eventPosition);
-        handleMidiMessage(metadata.getMessage());
+        // Only three-byte channel messages affect voices. Larger MIDI messages
+        // such as SysEx would allocate when materialized on the audio thread.
+        if(metadata.numBytes == 3)
+            handleMidiMessage(metadata.getMessage());
         cursor = eventPosition;
     }
     renderRange(buffer, cursor, buffer.getNumSamples());

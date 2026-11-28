@@ -201,23 +201,6 @@ if(SPECTRUMMING_BUILD_PLUGIN)
                         "${spectrumming_staged_products}/au/spectrumming_au_plugin.component")
         endif()
 
-        list(APPEND spectrumming_artifact_commands
-            COMMAND ${CMAKE_COMMAND}
-                -DPRODUCT_NAME=Spectrumming
-                -DVERSION=${PROJECT_VERSION}
-                -DSLUG=spectrumming
-                -DBUNDLE_ID=jp.ehl.spectrumming
-                -DPLUGIN_CODE=Spct
-                -DSTAGE_DIR=${spectrumming_staged_products}
-                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteArtifactsManifest.cmake")
-
-        add_custom_target(ehl_stage_products
-            ${spectrumming_artifact_commands}
-            DEPENDS ${spectrumming_artifact_dependencies}
-            COMMENT "Staging Spectrumming products under ${SPECTRUMMING_ARTIFACT_DIR}/plugin-release")
-
-        add_custom_target(Spectrumming_Artifacts DEPENDS ehl_stage_products)
-
         if(SPECTRUMMING_BUILD_TESTS)
             add_executable(SpectrummingIntegrationTests Tests/PluginIntegrationTest.cpp)
             target_include_directories(SpectrummingIntegrationTests PRIVATE Source)
@@ -306,29 +289,43 @@ if(SPECTRUMMING_BUILD_PLUGIN)
             juce::juce_recommended_warning_flags)
         target_link_libraries(SpectrummingBridge PRIVATE spectrumming_core)
 
-        if(DEFINED spectrumming_staged_products)
-            if(APPLE)
-                add_custom_command(TARGET SpectrummingBridge POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E make_directory "${spectrumming_staged_products}/bridge"
-                    COMMAND ${CMAKE_COMMAND} -E rm -rf "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app"
-                    COMMAND ${CMAKE_COMMAND} -E copy_directory
-                        "$<TARGET_BUNDLE_DIR:SpectrummingBridge>"
-                        "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app"
-                    COMMAND codesign --force --deep --sign -
-                        "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app")
-            elseif(WIN32)
-                add_custom_command(TARGET SpectrummingBridge POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E make_directory "${spectrumming_staged_products}/bridge"
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:SpectrummingBridge>"
-                        "${spectrumming_staged_products}/bridge/Spectrumming Bridge.exe")
-            endif()
-        endif()
-        if(TARGET ehl_stage_products)
-            add_dependencies(ehl_stage_products SpectrummingBridge)
+        list(APPEND spectrumming_artifact_dependencies SpectrummingBridge)
+        list(APPEND spectrumming_artifact_commands
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${spectrumming_staged_products}/bridge")
+        if(APPLE)
+            list(APPEND spectrumming_artifact_commands
+                COMMAND ${CMAKE_COMMAND} -E rm -rf "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app"
+                COMMAND ${CMAKE_COMMAND} -E copy_directory
+                    "$<TARGET_BUNDLE_DIR:SpectrummingBridge>"
+                    "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app"
+                COMMAND codesign --force --deep --sign -
+                    "${spectrumming_staged_products}/bridge/Spectrumming Bridge.app")
+        else()
+            list(APPEND spectrumming_artifact_commands
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:SpectrummingBridge>"
+                    "${spectrumming_staged_products}/bridge/Spectrumming Bridge.exe")
         endif()
     else()
         add_custom_target(SpectrummingBridge
             COMMAND ${CMAKE_COMMAND} -E echo "SpectrummingBridge is supported on macOS and Windows")
         message(STATUS "SpectrummingBridge is not built on this platform")
     endif()
+
+    list(APPEND spectrumming_artifact_commands
+        COMMAND ${CMAKE_COMMAND}
+            -DPRODUCT_NAME=Spectrumming
+            -DVERSION=${PROJECT_VERSION}
+            -DSLUG=spectrumming
+            -DBUNDLE_ID=jp.ehl.spectrumming
+            -DPLUGIN_CODE=Spct
+            -DSTAGE_DIR=${spectrumming_staged_products}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteArtifactsManifest.cmake")
+
+    add_custom_target(ehl_stage_products
+        ${spectrumming_artifact_commands}
+        DEPENDS ${spectrumming_artifact_dependencies}
+        COMMENT "Staging Spectrumming products under ${SPECTRUMMING_ARTIFACT_DIR}/plugin-release"
+        VERBATIM)
+
+    add_custom_target(Spectrumming_Artifacts DEPENDS ehl_stage_products)
 endif()
